@@ -1,14 +1,4 @@
-বর্তমান এডিট বাতিল করুন
-উপরের ডানদিকে থাকা Cancel changes বোতামে ট্যাপ করুন যাতে android.yml অকারণে খালি হয়ে সেভ না হয়ে যায়।
-Verification: এডিটর বন্ধ হয়ে android.yml-এর আগের কোড দেখা যাবে।
-.github/workflows ফোল্ডারে যান
-উপরের পাথে workflows লেখায় ট্যাপ করুন, তারপর ডানদিকের + / Add file > Create new file বেছে নিন।
-Verification: ফাইলের নাম লেখার বক্সে .github/workflows/ দেখা যাবে।
-নতুন ফাইলের নাম ও কোড দিন
-ফাইলের নামে build-apk.yml লিখুন এবং নিচের কোড পেস্ট করে Commit changes... > Commit changes চাপুন।
-yaml
-36 lines
-name: Build APK Backup
+name: Build APK (Fresh)
 
 on:
   workflow_dispatch:
@@ -30,18 +20,26 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Check launcher icons in Manifest
+        run: |
+          MANIFEST="app/src/main/AndroidManifest.xml"
+          if [ -f "$MANIFEST" ]; then
+            grep -n "ic_launcher" "$MANIFEST" || true
+          fi
+
       - name: Build Debug APK
         run: |
           if [ -f "./gradlew" ]; then
             chmod +x gradlew
-            ./gradlew assembleDebug
+            ./gradlew assembleDebug --stacktrace
           else
-            gradle assembleDebug
+            gradle assembleDebug --stacktrace
           fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: app-debug-apk
           path: app/build/outputs/apk/debug/*.apk
-Verification: সেভ হওয়ার পর Actions ট্যাবের বাম পাশে Build APK Backup নামে নতুন ওয়ার্কফ্লো দেখা যাবে।
+          if-no-files-found: ignore
